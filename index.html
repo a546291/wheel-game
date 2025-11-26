@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>北門國小母語轉轉樂</title>
+    
+    <style>
+        /* ------------------------------------------- */
+        /* 1. 基礎與通用樣式 (Desktop First) */
+        /* ------------------------------------------- */
+        body {
+            font-family: 'Microsoft JhengHei', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            background-color: #e0f2f7; 
+        }
+
+        header h1 {
+            font-size: 36px;
+            margin-bottom: 30px;
+            color: #2196f3; 
+            font-weight: bold;
+        }
+
+        .page-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 1200px;
+        }
+        
+        /* 頁面切換輔助類別 */
+        .page-hidden {
+            display: none !important;
+        }
+
+        /* ------------------ 第一頁樣式 ------------------ */
+        .controls {
+            margin-bottom: 20px;
+            padding: 25px;
+            border: 1px solid #a7d9eb;
+            border-radius: 8px;
+            background-color: #f0faff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex; 
+            flex-direction: column;
+            gap: 40px; 
+            align-items: flex-start; 
+        }
+
+        #page1 .controls label {
+            font-size: 50px; 
+            line-height: 1.5;
+            color: #333;
+        }
+
+        #page1 .controls select {
+            font-size: 50px; 
+            line-height: 1.5;
+            padding: 5px;
+            border: 2px solid #54a3ff;
+            border-radius: 5px;
+            background-color: #fff;
+            color: #333;
+        }
+
+        #page1 .controls button {
+            font-size: 50px; 
+            line-height: 1.5;
+            padding: 10px 25px;
+            border: none;
+            border-radius: 8px;
+            background-color: #2196f3;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 5px #1976d2;
+            transition: all 0.1s ease;
+        }
+        #page1 .controls button:active {
+            box-shadow: 0 2px #1976d2;
+            transform: translateY(3px);
+            background-color: #1976d2;
+        }
+
+        .select-row {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        /* ------------------ 第二頁樣式 ------------------ */
+
+        #page2-header {
+            margin-bottom: 30px;
+            text-align: center;
+            padding-top: 10px; 
+        }
+        
+        #page2-header h2 {
+            font-size: 40px;
+            margin: 0 0 15px 0;
+            font-weight: 900;
+            color: #333;
+        }
+
+        .selection-box {
+            font-size: 30px; 
+            font-weight: bold;
+            padding: 8px 20px;
+            border: 5px solid #2196f3;
+            display: inline-block; 
+            background-color: #fff;
+            border-radius: 10px;
+            color: #333;
+        }
+
+        /* 佈局容器 */
+        .main-layout-area {
+            display: flex;
+            align-items: flex-start;
+            gap: 50px;
+            margin-bottom: 30px;
+        }
+
+        /* 轉盤區容器 */
+        .wheel-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 50px;
+        }
+        
+        .wheel-container-wrapper {
+            position: relative;
+            width: 400px;
+            height: 400px;
+        }
+        
+        /* 轉盤外觀 */
+        .wheel-container {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            border-radius: 50%; 
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+            position: relative;
+            border: 5px solid #616161; 
+        }
+
+        .wheel {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: transform 0s ease-out; 
+        }
+        
+        /* 指針 (紅色三角形) */
+        .pointer { 
+            position: absolute;
+            top: -15px; 
+            left: 50%;
+            transform: translateX(-50%) rotate(0deg); 
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-bottom: 25px solid #ff0000;
+            z-index: 10;
+        }
+        
+        /* 扇形數字標籤 - 修正居中與旋轉 */
+        .slice-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            /* 從正中心開始旋轉 */
+            transform-origin: 0% 50%; 
+            width: 50%; /* 半徑長度 */
+            height: 0; /* 設為 0 避免影響垂直居中 */
+            display: flex;
+            align-items: center; /* 垂直居中 */
+            justify-content: flex-start;
+            pointer-events: none;
+        }
+        
+        .slice-label span {
+            position: absolute;
+            /* 將數字定位在半徑的 60% 處，這是視覺上的最佳中心點 */
+            left: 60%; 
+            
+            font-size: 40px; 
+            font-weight: bold;
+            color: #FFFFFF; 
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.6); 
+            line-height: 1;
+            font-family: 'Microsoft JhengHei', Arial, sans-serif;
+            
+            /* translate(-50%, -50%): 將數字自身的中心點對齊 left: 60% 的位置
+               rotate(90deg): 讓數字底部朝向圓心 (同心圓排列)，符合圖片風格
+            */
+            transform: translate(-50%, -50%) rotate(90deg);
+        }
+        
+        /* 按鈕區容器 */
+        .spin-button-area {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 400px;
+            gap: 40px; 
+        }
+
+        /* 按下按鈕 */
+        #spin-btn {
+            width: 150px; 
+            height: 150px; 
+            border-radius: 50%; 
+            padding: 0;
+            font-size: 30px; 
+            cursor: pointer;
+            border: none;
+            background-color: #f44336; 
+            color: white;
+            box-shadow: 0 10px #d32f2f, 
+                        0 6px 6px rgba(0, 0, 0, 0.4);
+            transition: all 0.1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #spin-btn:active {
+            box-shadow: 0 3px #d32f2f, 
+                        0 2px 2px rgba(0, 0, 0, 0.4);
+            transform: translateY(7px); 
+            background-color: #d32f2f;
+        }
+
+        /* 再玩一次按鈕 */
+        #play-again-btn {
+            padding: 15px 30px;
+            font-size: 24px;
+            cursor: pointer;
+            background-color: #3f51b5; 
+            color: white;
+            border: none;
+            border-radius: 5px;
+            box-shadow: 0 5px #303f9f;
+            transition: background-color 0.1s, transform 0.1s;
+        }
+
+        #play-again-btn:active {
+            background-color: #303f9f;
+            box-shadow: 0 2px #303f9f;
+            transform: translateY(3px);
+        }
+
+        /* 力度指示器 */
+        #duration-indicator-wrapper {
+            height: 15px;
+            width: 360px; /* 電腦版寬度 */
+            margin-top: 10px;
+            background-color: #eee;
+            border-radius: 5px;
+            overflow: hidden;
+            border: 1px solid #ccc;
+        }
+        #duration-indicator {
+            width: 0; 
+            height: 100%;
+            max-width: 360px; 
+            background-color: #555; 
+            transition: width 0.1s linear;
+        }
+
+        /* 佈告欄 (黑板) */
+        .blackboard-display {
+            width: 350px; /* 電腦版寬度 */
+            height: 400px; 
+            background-color: #2c3e50;
+            border: 10px solid #8B4513;
+            border-radius: 10px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            box-sizing: border-box;
+            box-shadow: 5px 5px 10px rgba(0,0,0,0.3);
+            margin-top: 50px;
+        }
+
+        #result {
+            font-family: 'Kaiti', 'BiauKai', 'DFKai-SB', 'Kaiu', serif;
+            font-size: 40px; 
+            color: #FFFFF0;
+            font-weight: normal;
+        }
+
+        /* ------------------------------------------- */
+        /* 2. Media Query - 手機/平板佈局 (小於 768px) */
+        /* ------------------------------------------- */
+        @media (max-width: 768px) {
+            
+            header h1 {
+                font-size: 28px;
+            }
+
+            #page1 .controls label, #page1 .controls select, #page1 .controls button {
+                font-size: 32px; 
+            }
+            .controls {
+                padding: 15px;
+                gap: 20px;
+            }
+
+            .main-layout-area {
+                flex-direction: column; 
+                align-items: center; 
+                gap: 30px;
+            }
+            
+            .wheel-area {
+                margin-top: 0;
+            }
+            .wheel-container-wrapper {
+                width: 300px; 
+                height: 300px;
+            }
+            
+            .slice-label span {
+                font-size: 30px; 
+                /* 保持 60% 不變，因為是百分比，會自動適應 */
+            }
+
+            .spin-button-area {
+                flex-direction: row; 
+                height: auto;
+                justify-content: center;
+                gap: 30px;
+                order: 3; 
+                width: 100%;
+                padding: 0 20px;
+            }
+
+            #spin-btn {
+                width: 100px; 
+                height: 100px; 
+                font-size: 20px; 
+            }
+            
+            #play-again-btn {
+                padding: 10px 20px;
+                font-size: 20px;
+                align-self: center;
+            }
+            
+            #duration-indicator-wrapper {
+                width: 300px; 
+            }
+            #duration-indicator {
+                max-width: 300px;
+            }
+
+            .blackboard-display {
+                width: 300px; 
+                height: 300px; 
+                margin-top: 0;
+                order: 2; 
+            }
+            
+            #result {
+                font-size: 30px; 
+            }
+            
+            .selection-box {
+                font-size: 24px; 
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>北門國小母語轉轉樂</h1>
+    </header>
+    
+    <div id="page1" class="page-container">
+        <div class="controls">
+            <div class="select-row">
+                <label for="grade">年級：</label>
+                <select id="grade">
+                    <option value="低年級">低年級</option>
+                    <option value="中年級" selected>中年級</option>
+                    <option value="高年級">高年級</option>
+                </select>
+            </div>
+            
+            <div class="select-row">
+                <label for="language">語言：</label>
+                <select id="language">
+                    <option value="客語">客語</option>
+                    <option value="閩語">閩語</option>
+                </select>
+            </div>
+            
+            <button id="update-wheel-btn">確認選擇並建立轉盤</button>
+        </div>
+    </div>
+
+    <div id="page2" class="page-container page-hidden">
+        
+        <div id="page2-header">
+             <div id="selection-display" class="selection-box">請選擇選項</div>
+        </div>
+
+        <div class="main-layout-area">
+            
+            <div class="wheel-area">
+                <div class="wheel-container-wrapper">
+                    <div class="pointer"></div>
+                    <div id="wheel-container" class="wheel-container">
+                        <div id="wheel" class="wheel">
+                            <div class="message">轉盤準備中...</div>
+                        </div>
+                    </div>
+                </div>
+                <div id="duration-indicator-wrapper">
+                    <div id="duration-indicator"></div> 
+                </div>
+            </div>
+
+            <div id="blackboard-display" class="blackboard-display">
+                <div id="result">請按住按鈕開始轉盤</div>
+            </div>
+            
+            <div class="spin-button-area">
+                <button id="spin-btn">按下</button>
+                <button id="play-again-btn">再玩一次</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // JavaScript 邏輯 
+        const SENTENCES = {
+            '中年級': {
+                '客語': ['刀切蕹菜兩→兩頭空', '看人㧡擔→毋使出力', '腳綯石頭→進退兩難', '花缽仔種菜→無緣', '缺嘴仔歕火→漏風', '新聞紙做衫→一身數'],
+                '閩語': ['二十兩→斤四(近視)', '頷頸生瘤→拄著矣', '外省仔麵→（麵）免啦', '六月芥菜→假有心', '囡仔跋倒→媽媽撫撫(馬馬虎虎)', '菩薩著賊偷→失神']
+            },
+            '高年級': {
+                '客語': ['人吂到，聲先到', '捉貓子，看貓嫲', '話係風，字係蹤', '三分人才，七分打扮', '人平不語，水平不流', '人愛靈通，火愛窿空'],
+                '閩語': ['一枝草，一點露', '三分人，七分妝', '臺灣錢，淹跤目', '見笑轉受氣', '好心予雷唚', '拍人喝救人']
+            },
+            '低年級': {
+                '客語': ['大家恁早', '來到學校笑咪咪', '先生教𠊎畫圖', '先生教𠊎唱歌', '先生教𠊎寫字'],
+                '閩語': ['老師教我愛好禮', '我上愛耍遊戲', '阮兜的人真趣味', '你好、多謝、真歹勢', '我欲來去讀冊']
+            }
+        };
+
+        // DOM 元素參考
+        const gradeSelect = document.getElementById('grade');
+        const languageSelect = document.getElementById('language');
+        const updateBtn = document.getElementById('update-wheel-btn');
+        const wheelElement = document.getElementById('wheel');
+        const spinBtn = document.getElementById('spin-btn');
+        const playAgainBtn = document.getElementById('play-again-btn'); 
+        const resultDisplay = document.getElementById('result');
+        const indicatorBar = document.getElementById('duration-indicator');
+        const page1 = document.getElementById('page1');
+        const page2 = document.getElementById('page2');
+        const selectionDisplay = document.getElementById('selection-display');
+
+
+        let currentSentences = [];
+        let sliceCount = 0;
+        let anglePerSlice = 0;
+        let isSpinning = false;
+        let pressStartTime = 0;
+        let currentRotation = 0; 
+        let indicatorInterval;
+        const maxPressDuration = 3000; 
+        
+        let maxCurrentBarWidth = 360; 
+
+        // --- 輔助函數：生成轉盤 ---
+        function createWheel() {
+            const grade = gradeSelect.value;
+            const language = languageSelect.value;
+            
+            if (!SENTENCES[grade] || !SENTENCES[grade][language]) {
+                resultDisplay.innerText = "請選擇有效的年級與語言。";
+                return; 
+            }
+            
+            currentSentences = SENTENCES[grade][language];
+            sliceCount = currentSentences.length;
+            anglePerSlice = 360 / sliceCount;
+            
+            wheelElement.innerHTML = '';
+            
+            // 顏色配置
+            const colors = ['#f26464', '#f7d32c', '#60bb6a', '#54a3ff', '#a854ff', '#ff8c00', '#30bc9d', '#e74c3c']; 
+            
+            while (colors.length < sliceCount) {
+                colors.push(...colors); 
+            }
+
+            let gradientString = 'conic-gradient(';
+            let currentAngle = 0;
+
+            // 1. 建立扇形
+            for (let i = 0; i < sliceCount; i++) {
+                const color = colors[i % colors.length]; 
+                const nextAngle = currentAngle + anglePerSlice;
+                gradientString += `${color} ${currentAngle}deg ${nextAngle}deg, `;
+                currentAngle = nextAngle;
+            }
+
+            gradientString = gradientString.slice(0, -2) + ')';
+            wheelElement.style.background = gradientString;
+            
+            // 2. 建立數字標籤
+            currentSentences.forEach((sentence, index) => {
+                // 計算扇形中心角度
+                const labelRotationAngle = index * anglePerSlice + (anglePerSlice / 2);
+
+                const labelDiv = document.createElement('div');
+                labelDiv.className = 'slice-label';
+                
+                // 將容器旋轉至扇形中心
+                labelDiv.style.transform = `rotate(${labelRotationAngle}deg)`;
+
+                const numberSpan = document.createElement('span');
+                numberSpan.innerText = index + 1;
+                
+                // span 已在 CSS 中設置 translate 和 rotate(90deg)
+                
+                labelDiv.appendChild(numberSpan);
+                wheelElement.appendChild(labelDiv);
+            });
+            
+            // 3. 重置狀態
+            wheelElement.style.transform = `rotate(0deg)`;
+            currentRotation = 0;
+            indicatorBar.style.width = '0px'; 
+            resultDisplay.innerText = "轉盤已準備，請按住按鈕。";
+
+            // 4. 設置文字
+            selectionDisplay.innerText = `${grade}，${language}`;
+
+            // 5. 強制切換頁面
+            page1.classList.add('page-hidden');
+            page2.classList.remove('page-hidden');
+        }
+
+
+        // --- 核心邏輯：控制旋轉 ---
+
+        function startPress() {
+            if (isSpinning) return;
+            if (currentSentences.length === 0) {
+                 resultDisplay.innerText = "請先確認選項並建立轉盤！";
+                 return;
+            }
+
+            pressStartTime = Date.now();
+            spinBtn.innerText = "持續按住...";
+            resultDisplay.innerText = "計算按壓時間中...";
+            indicatorBar.style.width = '0px'; 
+
+            maxCurrentBarWidth = window.innerWidth <= 768 ? 300 : 360; 
+
+            indicatorInterval = setInterval(() => {
+                const elapsed = Date.now() - pressStartTime;
+                const widthPercentage = Math.min(elapsed / maxPressDuration, 1);
+                indicatorBar.style.width = `${maxCurrentBarWidth * widthPercentage}px`;
+
+                if (elapsed >= maxPressDuration) {
+                    stopPressAndSpin();
+                }
+            }, 50); 
+        }
+
+        function stopPressAndSpin() {
+            if (isSpinning || pressStartTime === 0) return;
+            
+            if (indicatorInterval) {
+                clearInterval(indicatorInterval);
+            }
+            indicatorBar.style.width = '0px'; 
+
+            isSpinning = true;
+            spinBtn.innerText = "按下"; 
+            
+            const pressDuration = Math.min(Date.now() - pressStartTime, maxPressDuration);
+            pressStartTime = 0;
+
+            const spinDuration = Math.min(2 + pressDuration / 1000 * 3, 6); 
+            
+            const minRotations = 5; 
+            const extraRotations = Math.floor(pressDuration / 500); 
+            const rotationToAdd = (minRotations + extraRotations) * 360; 
+
+            // 計算目標停止位置
+            const targetSliceIndex = Math.floor(Math.random() * sliceCount); 
+            const angleToCenter = targetSliceIndex * anglePerSlice + (anglePerSlice / 2);
+            
+            // 因為指針在頂部 (0度)，我們需要計算轉盤轉多少度才能讓目標扇區中心對齊指針
+            let targetStopAngle = (360 - angleToCenter) % 360; 
+
+            const currentDisplayRotation = currentRotation % 360;
+            let neededDelta = targetStopAngle - currentDisplayRotation;
+
+            if (neededDelta < 0) {
+                neededDelta += 360;
+            }
+
+            const totalRotation = currentRotation + rotationToAdd + neededDelta;
+
+
+            // 執行動畫
+            wheelElement.style.transition = `transform ${spinDuration}s cubic-bezier(0.25, 0.1, 0.25, 1)`; 
+            wheelElement.style.transform = `rotate(${totalRotation}deg)`;
+            
+            currentRotation = totalRotation; 
+
+            setTimeout(() => {
+                wheelElement.style.transition = 'none'; 
+                
+                const winningSentence = currentSentences[targetSliceIndex];
+                
+                resultDisplay.innerText = winningSentence;
+                spinBtn.innerText = "按下"; 
+                isSpinning = false;
+                
+            }, spinDuration * 1000);
+        }
+
+        // --- 導航函數 ---
+        function navigateToPage1() {
+            page2.classList.add('page-hidden');
+            page1.classList.remove('page-hidden');
+        }
+
+        // --- 事件監聽器 ---
+
+        updateBtn.addEventListener('click', createWheel);
+        playAgainBtn.addEventListener('click', navigateToPage1); 
+
+        spinBtn.addEventListener('mousedown', startPress);
+        spinBtn.addEventListener('mouseup', stopPressAndSpin);
+        
+        spinBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            startPress();
+        });
+        spinBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            stopPressAndSpin();
+        });
+        
+        window.addEventListener('resize', () => {
+             const indicatorWrapper = document.getElementById('duration-indicator-wrapper');
+             maxCurrentBarWidth = window.innerWidth <= 768 ? 300 : 360; 
+             indicatorWrapper.style.width = `${maxCurrentBarWidth}px`;
+             indicatorBar.style.maxWidth = `${maxCurrentBarWidth}px`;
+        });
+
+        window.onload = () => {
+             maxCurrentBarWidth = window.innerWidth <= 768 ? 300 : 360; 
+             document.getElementById('duration-indicator-wrapper').style.width = `${maxCurrentBarWidth}px`;
+             document.getElementById('duration-indicator').style.maxWidth = `${maxCurrentBarWidth}px`;
+        };
+    </script>
+</body>
+</html>
